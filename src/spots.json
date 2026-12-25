@@ -1,0 +1,5 @@
+[
+  { "name": "Sample: Market Junction", "lat": 13.1431, "lng": 79.9089, "limit": 30 },
+  { "name": "Sample: School Curve", "lat": 13.1490, "lng": 79.9180, "limit": 25 },
+  { "name": "Sample: Highway Bend", "lat": 13.1370, "lng": 79.9260, "limit": 40 }
+]
