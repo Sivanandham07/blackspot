@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Circle, CircleMarker, Popup, useMap, useMapEvents } from 'react-leaflet'
-import { createClient } from '@supabase/supabase-js'
 import spots from './spots.json'
 import { distance, speak } from './geo'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_KEY
-const db = url?.startsWith('https://') ? createClient(url, key) : null
 const SOS_NUMBER = '+910000000000' // dummy number
 const route = [[13.1400, 79.9010], [13.1431, 79.9089], [13.1490, 79.9180], [13.1370, 79.9260], [13.1340, 79.9330]]
   .map(([lat, lng]) => ({ lat, lng }))
@@ -37,7 +33,10 @@ export default function App() {
   const [pos, setPos] = useState(null)
   const [simSpeed, setSimSpeed] = useState(35)
   const [gpsSpeed, setGpsSpeed] = useState(0)
-  const [reports, setReports] = useState([])
+  const [reports, setReports] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('reports')) || [] }
+    catch { return [] }
+  })
   const [reporting, setReporting] = useState(false)
   const [draft, setDraft] = useState(null)
   const [note, setNote] = useState('')
@@ -58,12 +57,6 @@ export default function App() {
     ...spots,
     ...reports.map(r => ({ name: 'Reported: ' + r.note, lat: r.lat, lng: r.lng, limit: 40 })),
   ]
-
-  useEffect(() => {
-    if (!db) return
-    db.from('reports').select('*').order('created_at', { ascending: false }).limit(200)
-      .then(({ data, error }) => error ? setMessage('Could not load reports: ' + error.message) : setReports(data))
-  }, [])
 
   // Clock and rain check (Open-Meteo, no key needed)
   const area = pos || spots[0]
@@ -139,14 +132,13 @@ export default function App() {
     setMode(next)
   }
 
-  async function save() {
-    if (!db) return setMessage('Add your Supabase keys to .env first.')
-    const { data, error } = await db.from('reports')
-      .insert({ ...draft, note: note.trim() }).select().single()
-    if (error) return setMessage('Not saved: ' + error.message)
-    setReports([data, ...reports])
+  function save() {
+    const list = [{ ...draft, note: note.trim() }, ...reports]
+    try { localStorage.setItem('reports', JSON.stringify(list)) }
+    catch { return setMessage('Could not save on this device.') }
+    setReports(list)
     setDraft(null); setNote(''); setReporting(false)
-    setMessage('Report saved.')
+    setMessage('Report saved on this device.')
   }
 
   function sos() {
